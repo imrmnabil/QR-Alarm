@@ -1,0 +1,57 @@
+package com.bil.qralarm.ui.ring
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.bil.qralarm.alarm.AlarmConstants
+import com.bil.qralarm.data.model.Alarm
+import com.bil.qralarm.data.model.ScanCode
+import com.bil.qralarm.data.repository.AlarmRepository
+import com.bil.qralarm.data.repository.ScanCodeRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class RingViewModel @Inject constructor(
+    private val alarmRepository: AlarmRepository,
+    private val scanCodeRepository: ScanCodeRepository,
+) : ViewModel() {
+
+    private var alarmId: Long = AlarmConstants.NO_ALARM_ID
+
+    private val _alarm = MutableStateFlow<Alarm?>(null)
+    val alarm: StateFlow<Alarm?> = _alarm.asStateFlow()
+
+    private val ringingId = MutableStateFlow(AlarmConstants.NO_ALARM_ID)
+
+    val savedCodes: StateFlow<List<ScanCode>> = scanCodeRepository.codes.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList(),
+    )
+
+    /** Soonest enabled alarm that isn't the one currently ringing — for the Dismissed screen. */
+    val nextAlarm: StateFlow<Alarm?> =
+        combine(alarmRepository.alarms, ringingId) { alarms, current ->
+            alarms.filter { it.enabled && it.id != current }.minByOrNull { it.nextTrigger() }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun load(id: Long) {
+        if (alarmId == id && _alarm.value != null) return
+        alarmId = id
+        ringingId.value = id
+        viewModelScope.launch { _alarm.value = alarmRepository.getById(id) }
+    }
+
+    /** Checks a live scan against the alarm's dismissal requirement. */
+    fun verifyScan(rawValue: String, onResult: (Boolean) -> Unit) {
+        val requiredCodeId = _alarm.value?.requiredCodeId
+        viewModelScope.launch {
+            onResult(scanCodeRepository.matches(rawValue, requiredCodeId))
+        }
+    }
+}
