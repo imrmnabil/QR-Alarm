@@ -1,20 +1,28 @@
 package com.bil.qralarm.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 
 // M3 Expressive leans on oversized display type (the big clock & alarm times).
 val Typography = Typography(
-    // Big alarm times in the mockup use Roboto Thin (font-weight:200).
+    // Drives the TimePicker hour/minute selectors. Normal weight, and the text is
+    // centered within the line box (no font padding) so it sits centered in its tile.
     displayLarge = TextStyle(
         fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Thin,
+        fontWeight = FontWeight.Normal,
         fontSize = 72.sp,
         lineHeight = 72.sp,
         letterSpacing = (-2).sp,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.None,
+        ),
     ),
     displayMedium = TextStyle(
         fontFamily = FontFamily.Default,
