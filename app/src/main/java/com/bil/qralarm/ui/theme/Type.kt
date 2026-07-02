@@ -15,13 +15,13 @@ val Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,
-        fontSize = 72.sp,
-        lineHeight = 72.sp,
+        fontSize = 62.sp,
+        lineHeight = 84.sp,
         letterSpacing = (-2).sp,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
         lineHeightStyle = LineHeightStyle(
             alignment = LineHeightStyle.Alignment.Center,
-            trim = LineHeightStyle.Trim.None,
+            trim = LineHeightStyle.Trim.Both,
         ),
     ),
     displayMedium = TextStyle(

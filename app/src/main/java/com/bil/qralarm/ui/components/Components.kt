@@ -107,7 +107,7 @@ fun QrToggle(
 // ---------------------------------------------------------------------------
 // Day selectors
 // ---------------------------------------------------------------------------
-/** 36dp circles, used on the edit screen (interactive). */
+/** 44dp day selectors on the edit screen (interactive); selected day is a squircle. */
 @Composable
 fun DayCirclesRow(
     repeatDays: RepeatDays,
@@ -119,8 +119,8 @@ fun DayCirclesRow(
             val active = day in repeatDays
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
+                    .size(44.dp)
+                    .clip(if (active) RoundedCornerShape(15.dp) else CircleShape)
                     .background(
                         if (active) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -139,27 +139,21 @@ fun DayCirclesRow(
     }
 }
 
-/** Small rounded-rect pills for the active days, used on home alarm cards (read-only). */
-@Composable
-fun DayPills(repeatDays: RepeatDays, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        RepeatDays.ORDER.forEachIndexed { index, day ->
-            if (day in repeatDays) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.primary)
-                        .padding(horizontal = 7.dp, vertical = 3.dp),
-                ) {
-                    Text(
-                        RepeatDays.LETTERS[index],
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                }
-            }
-        }
+private val SHORT_DAY_NAMES = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+/**
+ * Human label for the repeat days, e.g. "Everyday", "Mon to Fri", "Sat & Sun", "Mon Wed Fri".
+ * Any run of 3+ consecutive days (in Mon..Sun order) collapses to "First to Last".
+ */
+fun RepeatDays.summaryText(): String {
+    val selected = RepeatDays.ORDER.indices.filter { RepeatDays.ORDER[it] in this }
+    return when {
+        selected.isEmpty() -> "Once"
+        selected.size == 7 -> "Everyday"
+        mask == RepeatDays.WEEKENDS.mask -> "Sat & Sun"
+        selected.size >= 3 && selected.last() - selected.first() == selected.size - 1 ->
+            "${SHORT_DAY_NAMES[selected.first()]} to ${SHORT_DAY_NAMES[selected.last()]}"
+        else -> selected.joinToString(" ") { SHORT_DAY_NAMES[it] }
     }
 }
 
@@ -333,17 +327,6 @@ fun DayCirclesRowPreview() {
         DayCirclesRow(
             repeatDays = RepeatDays.WEEKDAYS,
             onToggle = {},
-            modifier = Modifier.padding(16.dp)
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun DayPillsPreview() {
-    QRAlarmTheme {
-        DayPills(
-            repeatDays = RepeatDays.WEEKDAYS,
             modifier = Modifier.padding(16.dp)
         )
     }

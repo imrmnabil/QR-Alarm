@@ -3,6 +3,7 @@ package com.bil.qralarm.ui.alarmedit
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,16 +23,19 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bil.qralarm.data.model.ScanCode
@@ -56,7 +61,6 @@ import com.bil.qralarm.ui.preview.sampleCodes
 import com.bil.qralarm.ui.theme.QRAlarmTheme
 import java.time.DayOfWeek
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddEditAlarmScreen(
     onClose: () -> Unit,
@@ -83,7 +87,6 @@ fun AddEditAlarmScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AlarmEditContent(
     state: AlarmEditState,
@@ -103,14 +106,17 @@ private fun AlarmEditContent(
     val current = state
     val alarm = current.alarm
 
-    val timeState = rememberTimePickerState(
-        initialHour = alarm.hour,
-        initialMinute = alarm.minute,
-        is24Hour = false,
-    )
-    LaunchedEffect(timeState) {
-        snapshotFlow { timeState.hour to timeState.minute }
-            .collect { (h, m) -> onTimeChange(h, m) }
+    var showTimePicker by remember { mutableStateOf(false) }
+    if (showTimePicker) {
+        TimePickerDialog(
+            initialHour = alarm.hour,
+            initialMinute = alarm.minute,
+            onConfirm = { h, m ->
+                onTimeChange(h, m)
+                showTimePicker = false
+            },
+            onDismiss = { showTimePicker = false },
+        )
     }
 
     Column(
@@ -161,9 +167,15 @@ private fun AlarmEditContent(
                 Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                TimePicker(state = timeState)
+                TimeDisplay(
+                    hour = alarm.hour,
+                    minute = alarm.minute,
+                    onClick = { showTimePicker = true },
+                    modifier = Modifier.weight(1f),
+                )
+                EditButton(onClick = { showTimePicker = true })
             }
 
             DayCirclesRow(repeatDays = alarm.repeatDays, onToggle = onToggleDay)
@@ -295,6 +307,97 @@ private fun AlarmEditContent(
     }
 }
 
+// Big time with a small AM/PM suffix; tap to open the picker dialog.
+@Composable
+private fun TimeDisplay(
+    hour: Int,
+    minute: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isPm = hour >= 12
+    val hour12 = ((hour + 11) % 12) + 1
+    Row(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            "%d:%02d".format(hour12, minute),
+            style = MaterialTheme.typography.displayLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            if (isPm) "PM" else "AM",
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 14.dp),
+        )
+    }
+}
+
+@Composable
+private fun EditButton(onClick: () -> Unit) {
+    FilledTonalButton(onClick = { onClick() }) {
+        Text("Edit")
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimePickerDialog(
+    initialHour: Int,
+    initialMinute: Int,
+    onConfirm: (Int, Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val timeState = rememberTimePickerState(
+        initialHour = initialHour,
+        initialMinute = initialMinute,
+        is24Hour = false,
+    )
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp,
+        ) {
+            Column(
+                Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    "Select time",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 20.dp),
+                )
+                TimePicker(state = timeState)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onDismiss) { Text("Cancel") }
+                    TextButton(onClick = { onConfirm(timeState.hour, timeState.minute) }) {
+                        Text("OK")
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun CircleIconButton(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
@@ -416,7 +519,6 @@ private fun SaveButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Preview(showBackground = true, widthDp = 360, heightDp = 900)
 @Composable
 private fun AlarmEditContentPreview() {

@@ -37,11 +37,11 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bil.qralarm.data.model.Alarm
-import com.bil.qralarm.ui.components.DayPills
 import com.bil.qralarm.ui.components.MiniCodeGlyph
 import com.bil.qralarm.ui.components.QrToggle
 import com.bil.qralarm.ui.components.amPmText
 import com.bil.qralarm.ui.components.countdownText
+import com.bil.qralarm.ui.components.summaryText
 import com.bil.qralarm.ui.components.timeText
 import com.bil.qralarm.ui.preview.sampleAlarms
 import com.bil.qralarm.ui.theme.QRAlarmTheme
@@ -274,7 +274,13 @@ private fun AlarmCard(
                     )
                 }
                 if (alarm.repeatDays.isRepeating) {
-                    DayPills(alarm.repeatDays, Modifier.padding(top = 9.dp))
+                    Text(
+                        alarm.repeatDays.summaryText(),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = onContainer,
+                        modifier = Modifier.padding(top = 9.dp),
+                    )
                 }
             }
             QrToggle(checked = enabled, onCheckedChange = onToggle)
