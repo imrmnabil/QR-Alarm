@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -114,26 +115,35 @@ fun DayCirclesRow(
     onToggle: (DayOfWeek) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        RepeatDays.ORDER.forEachIndexed { index, day ->
-            val active = day in repeatDays
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(if (active) RoundedCornerShape(15.dp) else CircleShape)
-                    .background(
-                        if (active) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceContainerHigh,
+    // Center a width-capped row so the 7 cells stay grouped on wide (landscape) screens
+    // instead of scattering; portrait (<= 360dp content) is unchanged.
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .widthIn(max = 360.dp)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            RepeatDays.ORDER.forEachIndexed { index, day ->
+                val active = day in repeatDays
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(if (active) RoundedCornerShape(15.dp) else CircleShape)
+                        .background(
+                            if (active) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        )
+                        .clickable { onToggle(day) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        RepeatDays.LETTERS[index],
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (active) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    .clickable { onToggle(day) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    RepeatDays.LETTERS[index],
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (active) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                }
             }
         }
     }
