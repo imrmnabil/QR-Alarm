@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,8 +23,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -124,6 +126,26 @@ private fun AlarmEditContent(
         )
     }
 
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Delete alarm?") },
+            text = { Text("This alarm will be permanently deleted.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirm = false
+                    onDelete()
+                }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
+            },
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -148,16 +170,31 @@ private fun AlarmEditContent(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
+            val compactPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
             if (!current.isNew) {
-                CircleIconButton(onClick = onDelete) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = "Delete",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
+                FilledTonalButton(
+                    onClick = { showDeleteConfirm = true },
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ),
+                    contentPadding = compactPadding,
+                ) {
+                    Text("Delete")
                 }
+            }
+            FilledTonalButton(
+                onClick = onSave,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
+                contentPadding = compactPadding,
+            ) {
+                Text("Save")
             }
         }
 
@@ -306,8 +343,6 @@ private fun AlarmEditContent(
                     onSelect = onSetRequiredCode,
                 )
             }
-
-            SaveButton(onClick = onSave, modifier = Modifier.padding(vertical = 12.dp))
         }
     }
 }
@@ -518,25 +553,6 @@ private fun SelectableCodeTile(
                 maxLines = 1,
             )
         }
-    }
-}
-
-@Composable
-private fun SaveButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(29.dp),
-        color = MaterialTheme.colorScheme.primary,
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Text(
-            "Save alarm",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.padding(vertical = 18.dp),
-        )
     }
 }
 
