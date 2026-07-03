@@ -7,12 +7,14 @@ import com.bil.qralarm.data.model.Alarm
 import com.bil.qralarm.data.model.ScanCode
 import com.bil.qralarm.data.repository.AlarmRepository
 import com.bil.qralarm.data.repository.ScanCodeRepository
+import com.bil.qralarm.data.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -21,6 +23,7 @@ import javax.inject.Inject
 class RingViewModel @Inject constructor(
     private val alarmRepository: AlarmRepository,
     private val scanCodeRepository: ScanCodeRepository,
+    settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     private var alarmId: Long = AlarmConstants.NO_ALARM_ID
@@ -33,6 +36,11 @@ class RingViewModel @Inject constructor(
     val savedCodes: StateFlow<List<ScanCode>> = scanCodeRepository.codes.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList(),
     )
+
+    /** Global snooze length, shown on the ring screen and used when the user taps snooze. */
+    val snoozeMinutes: StateFlow<Int> = settingsRepository.settings
+        .map { it.snoozeMinutes }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 9)
 
     /** Soonest enabled alarm that isn't the one currently ringing — for the Dismissed screen. */
     val nextAlarm: StateFlow<Alarm?> =

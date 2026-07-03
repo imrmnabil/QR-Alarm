@@ -23,6 +23,7 @@ import javax.inject.Inject
 data class AlarmEditState(
     val alarm: Alarm,
     val isNew: Boolean,
+    val defaultSoundUri: String?,
 )
 
 @HiltViewModel
@@ -47,20 +48,15 @@ class AddEditAlarmViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val existing = if (alarmId != Routes.NEW_ALARM_ID) alarmRepository.getById(alarmId) else null
+            val defaults = settingsRepository.current()
             _state.value = if (existing != null) {
-                AlarmEditState(existing, isNew = false)
+                AlarmEditState(existing, isNew = false, defaultSoundUri = defaults.defaultSoundUri)
             } else {
-                val defaults = settingsRepository.current()
                 val now = LocalTime.now()
                 AlarmEditState(
-                    Alarm(
-                        hour = now.hour,
-                        minute = now.minute,
-                        snoozeMinutes = defaults.snoozeMinutes,
-                        gradualVolume = defaults.gradualVolume,
-                        vibrate = defaults.vibrate,
-                    ),
+                    Alarm(hour = now.hour, minute = now.minute),
                     isNew = true,
+                    defaultSoundUri = defaults.defaultSoundUri,
                 )
             }
         }
@@ -72,9 +68,8 @@ class AddEditAlarmViewModel @Inject constructor(
 
     fun setTime(hour: Int, minute: Int) = update { it.copy(hour = hour, minute = minute) }
     fun toggleDay(day: DayOfWeek) = update { it.copy(repeatDays = it.repeatDays.toggle(day)) }
+    fun setSound(uri: String?) = update { it.copy(soundUri = uri) }
     fun setLabel(label: String) = update { it.copy(label = label) }
-    fun setSnooze(minutes: Int) = update { it.copy(snoozeMinutes = minutes) }
-    fun setGradualVolume(enabled: Boolean) = update { it.copy(gradualVolume = enabled) }
     fun setVibrate(enabled: Boolean) = update { it.copy(vibrate = enabled) }
     fun setRequireScan(enabled: Boolean) = update { it.copy(requireScanToStop = enabled) }
     fun setRequiredCode(codeId: Long?) = update { it.copy(requiredCodeId = codeId) }

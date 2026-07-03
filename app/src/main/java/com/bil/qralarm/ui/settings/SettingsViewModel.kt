@@ -28,7 +28,7 @@ class SettingsViewModel @Inject constructor(
     )
 
     fun deleteCode(code: ScanCode) = viewModelScope.launch { scanCodeRepository.delete(code) }
+    fun setSound(uri: String?) = viewModelScope.launch { settingsRepository.setDefaultSound(uri) }
     fun setSnooze(min: Int) = viewModelScope.launch { settingsRepository.setSnoozeMinutes(min) }
     fun setGradualVolume(on: Boolean) = viewModelScope.launch { settingsRepository.setGradualVolume(on) }
-    fun setVibrate(on: Boolean) = viewModelScope.launch { settingsRepository.setVibrate(on) }
 }

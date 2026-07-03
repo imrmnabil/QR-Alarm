@@ -17,5 +17,5 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setSnoozeMinutes(minutes: Int) = store.setSnoozeMinutes(minutes)
     suspend fun setGradualVolume(enabled: Boolean) = store.setGradualVolume(enabled)
-    suspend fun setVibrate(enabled: Boolean) = store.setVibrate(enabled)
+    suspend fun setDefaultSound(uri: String?) = store.setDefaultSound(uri)
 }

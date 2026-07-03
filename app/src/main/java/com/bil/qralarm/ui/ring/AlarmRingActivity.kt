@@ -62,6 +62,7 @@ private fun AlarmRingFlow(
     val alarm by viewModel.alarm.collectAsStateWithLifecycle()
     val codes by viewModel.savedCodes.collectAsStateWithLifecycle()
     val nextAlarm by viewModel.nextAlarm.collectAsStateWithLifecycle()
+    val snoozeMinutes by viewModel.snoozeMinutes.collectAsStateWithLifecycle()
     var step by remember { mutableStateOf(RingStep.RING) }
 
     androidx.compose.runtime.LaunchedEffect(alarmId) { viewModel.load(alarmId) }
@@ -78,6 +79,7 @@ private fun AlarmRingFlow(
     when (step) {
         RingStep.RING -> RingScreen(
             alarm = alarm,
+            snoozeMinutes = snoozeMinutes,
             onScanToStop = { step = RingStep.SCAN },
             onSnooze = snooze,
             onDismissWithoutScan = dismiss.takeIf { alarm?.requireScanToStop == false },

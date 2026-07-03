@@ -18,6 +18,7 @@ import android.os.VibratorManager
 import androidx.core.content.ContextCompat
 import com.bil.qralarm.data.model.Alarm
 import com.bil.qralarm.data.repository.AlarmRepository
+import com.bil.qralarm.data.repository.SettingsRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +41,7 @@ import javax.inject.Inject
 class AlarmService : Service() {
 
     @Inject lateinit var repository: AlarmRepository
+    @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var scheduler: AlarmScheduler
     @Inject lateinit var notifier: AlarmNotifier
 
@@ -72,7 +74,10 @@ class AlarmService : Service() {
             startForeground(alarm)
             acquireWakeLock()
             if (alarm.vibrate) startVibration()
-            startSound(alarm)
+            val settings = settingsRepository.current()
+            // A null per-alarm soundUri means "follow the global default sound".
+            val soundUri = alarm.soundUri ?: settings.defaultSoundUri
+            startSound(soundUri, settings.gradualVolume)
 
             // Re-arm the next occurrence now so a repeating alarm survives even
             // if this process is killed before the user dismisses it.
@@ -93,8 +98,8 @@ class AlarmService : Service() {
         }
     }
 
-    private fun startSound(alarm: Alarm) {
-        val uri: Uri = alarm.soundUri?.let(Uri::parse)
+    private fun startSound(soundUri: String?, gradualVolume: Boolean) {
+        val uri: Uri = soundUri?.let(Uri::parse)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
@@ -109,7 +114,7 @@ class AlarmService : Service() {
             start()
         }
 
-        if (alarm.gradualVolume) rampVolume() else mediaPlayer?.setVolume(1f, 1f)
+        if (gradualVolume) rampVolume() else mediaPlayer?.setVolume(1f, 1f)
     }
 
     /** Fades volume from quiet to full over ~30 seconds. */
@@ -156,7 +161,8 @@ class AlarmService : Service() {
     private fun snooze(alarmId: Long) {
         scope.launch {
             val alarm = repository.getById(alarmId)
-            if (alarm != null) scheduler.snooze(alarm, alarm.snoozeMinutes)
+            // Snooze length is a global setting, not per-alarm.
+            if (alarm != null) scheduler.snooze(alarm, settingsRepository.current().snoozeMinutes)
             stopEverything()
         }
     }

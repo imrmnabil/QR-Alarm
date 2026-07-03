@@ -1,5 +1,7 @@
 package com.bil.qralarm.ui.components
 
+import android.media.RingtoneManager
+import android.net.Uri
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
@@ -29,9 +31,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -212,6 +216,33 @@ fun SettingRowItem(
         )
         trailing()
     }
+}
+
+/** Human-readable name of a ringtone [uriString]; "Default" when null. Memoized (getTitle does IO). */
+@Composable
+fun rememberRingtoneTitle(uriString: String?): String {
+    val ctx = LocalContext.current
+    return remember(uriString) {
+        if (uriString == null) "Default"
+        else runCatching {
+            RingtoneManager.getRingtone(ctx, Uri.parse(uriString))?.getTitle(ctx)
+        }.getOrNull() ?: "Custom"
+    }
+}
+
+/**
+ * Trailing content for a "Sound" settings row: the resolved tone name. When the sound is Default
+ * (null), the effective default tone's name is shown in parentheses, e.g. "Default (Cesium)".
+ * Resetting to Default is done from the picker's own "Default" radio entry.
+ */
+@Composable
+fun SoundRowTrailing(soundUri: String?, defaultUri: Uri) {
+    val label = if (soundUri == null) {
+        "Default (${rememberRingtoneTitle(defaultUri.toString())})"
+    } else {
+        rememberRingtoneTitle(soundUri)
+    }
+    Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
 }
 
 // ---------------------------------------------------------------------------

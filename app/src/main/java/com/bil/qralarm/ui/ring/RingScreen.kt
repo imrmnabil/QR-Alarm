@@ -35,6 +35,7 @@ import com.bil.qralarm.ui.theme.QRAlarmTheme
 @Composable
 fun RingScreen(
     alarm: Alarm?,
+    snoozeMinutes: Int,
     onScanToStop: () -> Unit,
     onSnooze: () -> Unit,
     onDismissWithoutScan: (() -> Unit)?,
@@ -113,7 +114,7 @@ fun RingScreen(
                 }
             }
             Text(
-                "Snooze for ${alarm?.snoozeMinutes ?: 9} minutes",
+                "Snooze for $snoozeMinutes minutes",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
                 color = onPrimary.copy(alpha = 0.9f),
@@ -160,6 +161,7 @@ private fun RingScanPreview() {
     QRAlarmTheme(dynamicColor = false) {
         RingScreen(
             alarm = sampleAlarm.copy(requireScanToStop = true),
+            snoozeMinutes = 9,
             onScanToStop = {},
             onSnooze = {},
             onDismissWithoutScan = null,
@@ -173,6 +175,7 @@ private fun RingDismissPreview() {
     QRAlarmTheme(dynamicColor = false) {
         RingScreen(
             alarm = sampleAlarm.copy(requireScanToStop = false, label = "Wake up"),
+            snoozeMinutes = 9,
             onScanToStop = {},
             onSnooze = {},
             onDismissWithoutScan = {},

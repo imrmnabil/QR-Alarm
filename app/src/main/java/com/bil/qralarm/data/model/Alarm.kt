@@ -17,8 +17,6 @@ data class Alarm(
     val label: String = "",
     val enabled: Boolean = true,
     val soundUri: String? = null,
-    val snoozeMinutes: Int = 9,
-    val gradualVolume: Boolean = true,
     val vibrate: Boolean = true,
     val requireScanToStop: Boolean = true,
     val requiredCodeId: Long? = null,

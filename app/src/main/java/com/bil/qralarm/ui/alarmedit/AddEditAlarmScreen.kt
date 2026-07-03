@@ -1,6 +1,8 @@
 package com.bil.qralarm.ui.alarmedit
 
 import android.content.res.Configuration
+import android.media.RingtoneManager
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,6 +64,8 @@ import com.bil.qralarm.ui.components.GroupDivider
 import com.bil.qralarm.ui.components.MiniCodeGlyph
 import com.bil.qralarm.ui.components.QrToggle
 import com.bil.qralarm.ui.components.SettingRowItem
+import com.bil.qralarm.ui.components.SoundPickerDialog
+import com.bil.qralarm.ui.components.SoundRowTrailing
 import com.bil.qralarm.ui.components.isQrFormat
 import com.bil.qralarm.ui.preview.sampleAlarm
 import com.bil.qralarm.ui.preview.sampleCodes
@@ -84,9 +88,8 @@ fun AddEditAlarmScreen(
         onDelete = { viewModel.delete(onClose) },
         onTimeChange = viewModel::setTime,
         onToggleDay = viewModel::toggleDay,
+        onSetSound = viewModel::setSound,
         onSetLabel = viewModel::setLabel,
-        onSetSnooze = viewModel::setSnooze,
-        onSetGradualVolume = viewModel::setGradualVolume,
         onSetVibrate = viewModel::setVibrate,
         onSetRequireScan = viewModel::setRequireScan,
         onSetRequiredCode = viewModel::setRequiredCode,
@@ -102,9 +105,8 @@ private fun AlarmEditContent(
     onDelete: () -> Unit,
     onTimeChange: (Int, Int) -> Unit,
     onToggleDay: (DayOfWeek) -> Unit,
+    onSetSound: (String?) -> Unit,
     onSetLabel: (String) -> Unit,
-    onSetSnooze: (Int) -> Unit,
-    onSetGradualVolume: (Boolean) -> Unit,
     onSetVibrate: (Boolean) -> Unit,
     onSetRequireScan: (Boolean) -> Unit,
     onSetRequiredCode: (Long?) -> Unit,
@@ -123,6 +125,18 @@ private fun AlarmEditContent(
                 showTimePicker = false
             },
             onDismiss = { showTimePicker = false },
+        )
+    }
+
+    val defaultSoundUri = current.defaultSoundUri?.let(Uri::parse)
+        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+    var showSoundPicker by remember { mutableStateOf(false) }
+    if (showSoundPicker) {
+        SoundPickerDialog(
+            currentUri = alarm.soundUri,
+            defaultUri = defaultSoundUri,
+            onPick = { onSetSound(it); showSoundPicker = false },
+            onDismiss = { showSoundPicker = false },
         )
     }
 
@@ -259,23 +273,14 @@ private fun AlarmEditContent(
 
             // Sound / Snooze / Gradual volume / Vibration group
             GroupCard {
-                SettingRowItem("Sound") {
-                    Text(
-                        "Default",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.primary,
+                SettingRowItem(
+                    "Sound",
+                    modifier = Modifier.clickable { showSoundPicker = true },
+                ) {
+                    SoundRowTrailing(
+                        soundUri = alarm.soundUri,
+                        defaultUri = defaultSoundUri,
                     )
-                }
-                GroupDivider()
-                SettingRowItem("Snooze · ${alarm.snoozeMinutes} min") {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Stepper("–") { onSetSnooze((alarm.snoozeMinutes - 1).coerceAtLeast(1)) }
-                        Stepper("+") { onSetSnooze((alarm.snoozeMinutes + 1).coerceAtMost(60)) }
-                    }
-                }
-                GroupDivider()
-                SettingRowItem("Gradual volume") {
-                    QrToggle(alarm.gradualVolume, onSetGradualVolume)
                 }
                 GroupDivider()
                 SettingRowItem("Vibration") {
@@ -467,19 +472,6 @@ private fun CircleIconButton(onClick: () -> Unit, content: @Composable () -> Uni
 }
 
 @Composable
-private fun Stepper(symbol: String, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(36.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(symbol, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
-    }
-}
-
-@Composable
 private fun CodeGrid(
     codes: List<ScanCode>,
     selectedId: Long?,
@@ -561,15 +553,14 @@ private fun SelectableCodeTile(
 private fun AlarmEditContentPreview() {
     QRAlarmTheme(dynamicColor = false) {
         AlarmEditContent(
-            state = AlarmEditState(alarm = sampleAlarm, isNew = false),
+            state = AlarmEditState(alarm = sampleAlarm, isNew = false, defaultSoundUri = null),
             codes = sampleCodes,
             onClose = {},
             onDelete = {},
             onTimeChange = { _, _ -> },
             onToggleDay = {},
+            onSetSound = {},
             onSetLabel = {},
-            onSetSnooze = {},
-            onSetGradualVolume = {},
             onSetVibrate = {},
             onSetRequireScan = {},
             onSetRequiredCode = {},

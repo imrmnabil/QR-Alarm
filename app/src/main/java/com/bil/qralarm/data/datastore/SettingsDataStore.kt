@@ -6,15 +6,19 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** Default values applied when the user creates a brand-new alarm. */
+/**
+ * Global alarm settings. [snoozeMinutes] and [gradualVolume] apply to every alarm at fire
+ * time; [defaultSoundUri] is the fallback tone for alarms whose own `soundUri` is null.
+ */
 data class DefaultSettings(
     val snoozeMinutes: Int = 9,
     val gradualVolume: Boolean = true,
-    val vibrate: Boolean = true,
+    val defaultSoundUri: String? = null,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -24,14 +28,14 @@ class SettingsDataStore(private val context: Context) {
     private object Keys {
         val SNOOZE = intPreferencesKey("default_snooze_minutes")
         val GRADUAL = booleanPreferencesKey("default_gradual_volume")
-        val VIBRATE = booleanPreferencesKey("default_vibrate")
+        val SOUND = stringPreferencesKey("default_sound_uri")
     }
 
     val settings: Flow<DefaultSettings> = context.dataStore.data.map { prefs ->
         DefaultSettings(
             snoozeMinutes = prefs[Keys.SNOOZE] ?: 9,
             gradualVolume = prefs[Keys.GRADUAL] ?: true,
-            vibrate = prefs[Keys.VIBRATE] ?: true,
+            defaultSoundUri = prefs[Keys.SOUND],
         )
     }
 
@@ -43,7 +47,9 @@ class SettingsDataStore(private val context: Context) {
         context.dataStore.edit { it[Keys.GRADUAL] = enabled }
     }
 
-    suspend fun setVibrate(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.VIBRATE] = enabled }
+    suspend fun setDefaultSound(uri: String?) {
+        context.dataStore.edit {
+            if (uri == null) it.remove(Keys.SOUND) else it[Keys.SOUND] = uri
+        }
     }
 }

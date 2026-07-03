@@ -1,5 +1,6 @@
 package com.bil.qralarm.ui.settings
 
+import android.media.RingtoneManager
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,6 +27,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +53,8 @@ import com.bil.qralarm.ui.components.MiniCodeGlyph
 import com.bil.qralarm.ui.components.QrToggle
 import com.bil.qralarm.ui.components.SettingRowItem
 import com.bil.qralarm.ui.components.isQrFormat
+import com.bil.qralarm.ui.components.SoundPickerDialog
+import com.bil.qralarm.ui.components.SoundRowTrailing
 import com.bil.qralarm.ui.preview.sampleCodes
 import com.bil.qralarm.ui.preview.sampleSettings
 import com.bil.qralarm.ui.theme.QRAlarmTheme
@@ -68,8 +74,9 @@ fun SettingsScreen(
         onBack = onBack,
         onAddCode = onAddCode,
         onDeleteCode = viewModel::deleteCode,
+        onSetSound = viewModel::setSound,
+        onSetSnooze = viewModel::setSnooze,
         onSetGradualVolume = viewModel::setGradualVolume,
-        onSetVibrate = viewModel::setVibrate,
     )
 }
 
@@ -80,9 +87,20 @@ private fun SettingsContent(
     onBack: () -> Unit,
     onAddCode: () -> Unit,
     onDeleteCode: (ScanCode) -> Unit,
+    onSetSound: (String?) -> Unit,
+    onSetSnooze: (Int) -> Unit,
     onSetGradualVolume: (Boolean) -> Unit,
-    onSetVibrate: (Boolean) -> Unit,
 ) {
+    val systemDefaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+    var showSoundPicker by remember { mutableStateOf(false) }
+    if (showSoundPicker) {
+        SoundPickerDialog(
+            currentUri = settings.defaultSoundUri,
+            defaultUri = systemDefaultUri,
+            onPick = { onSetSound(it); showSoundPicker = false },
+            onDismiss = { showSoundPicker = false },
+        )
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -143,24 +161,50 @@ private fun SettingsContent(
 
             SectionLabel("DEFAULTS", topPadding = 12.dp)
             GroupCard {
-                SettingRowItem("Snooze length") {
-                    Text(
-                        "${settings.snoozeMinutes} min",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.primary,
+                SettingRowItem(
+                    "Sound",
+                    modifier = Modifier.clickable { showSoundPicker = true },
+                ) {
+                    SoundRowTrailing(
+                        soundUri = settings.defaultSoundUri,
+                        defaultUri = systemDefaultUri,
                     )
+                }
+                GroupDivider()
+                SettingRowItem("Snooze length") {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            "${settings.snoozeMinutes} min",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Stepper("–") { onSetSnooze((settings.snoozeMinutes - 1).coerceAtLeast(1)) }
+                        Stepper("+") { onSetSnooze((settings.snoozeMinutes + 1).coerceAtMost(60)) }
+                    }
                 }
                 GroupDivider()
                 SettingRowItem("Gradual volume") {
                     QrToggle(settings.gradualVolume, onSetGradualVolume)
                 }
-                GroupDivider()
-                SettingRowItem("Vibration") {
-                    QrToggle(settings.vibrate, onSetVibrate)
-                }
             }
             Box(Modifier.height(24.dp))
         }
+    }
+}
+
+@Composable
+private fun Stepper(symbol: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(symbol, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -269,8 +313,9 @@ private fun SettingsContentPreview() {
             onBack = {},
             onAddCode = {},
             onDeleteCode = {},
+            onSetSound = {},
+            onSetSnooze = {},
             onSetGradualVolume = {},
-            onSetVibrate = {},
         )
     }
 }

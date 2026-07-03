@@ -46,4 +46,4 @@ internal val sampleAlarms = listOf(
 
 internal val sampleAlarm: Alarm = sampleAlarms.first()
 
-internal val sampleSettings = DefaultSettings(snoozeMinutes = 9, gradualVolume = true, vibrate = true)
+internal val sampleSettings = DefaultSettings(snoozeMinutes = 9, gradualVolume = true)
