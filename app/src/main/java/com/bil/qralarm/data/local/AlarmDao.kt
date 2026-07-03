@@ -28,6 +28,10 @@ interface AlarmDao {
     @Query("UPDATE alarms SET enabled = :enabled WHERE id = :id")
     suspend fun setEnabled(id: Long, enabled: Boolean)
 
+    /** Relaxes any alarm pinned to [codeId] back to "any saved code" (used when a code is deleted). */
+    @Query("UPDATE alarms SET requiredCodeId = NULL WHERE requiredCodeId = :codeId")
+    suspend fun clearRequiredCode(codeId: Long)
+
     @Delete
     suspend fun delete(alarm: AlarmEntity)
 

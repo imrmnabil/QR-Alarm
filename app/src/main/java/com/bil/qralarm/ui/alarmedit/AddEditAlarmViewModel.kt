@@ -29,7 +29,7 @@ data class AlarmEditState(
 @HiltViewModel
 class AddEditAlarmViewModel @Inject constructor(
     private val alarmRepository: AlarmRepository,
-    scanCodeRepository: ScanCodeRepository,
+    private val scanCodeRepository: ScanCodeRepository,
     private val settingsRepository: SettingsRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -77,7 +77,13 @@ class AddEditAlarmViewModel @Inject constructor(
     fun save(onDone: () -> Unit) {
         val alarm = _state.value?.alarm ?: return
         viewModelScope.launch {
-            alarmRepository.save(alarm.copy(enabled = true))
+            // Never persist "require scan" with no codes to scan — the alarm would be undismissable.
+            val safe = if (scanCodeRepository.getAll().isEmpty()) {
+                alarm.copy(requireScanToStop = false)
+            } else {
+                alarm
+            }
+            alarmRepository.save(safe.copy(enabled = true))
             onDone()
         }
     }

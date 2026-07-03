@@ -35,10 +35,11 @@ import com.bil.qralarm.ui.theme.QRAlarmTheme
 @Composable
 fun RingScreen(
     alarm: Alarm?,
+    requireScan: Boolean,
     snoozeMinutes: Int,
     onScanToStop: () -> Unit,
     onSnooze: () -> Unit,
-    onDismissWithoutScan: (() -> Unit)?,
+    onDismiss: () -> Unit,
 ) {
     val onPrimary = MaterialTheme.colorScheme.onPrimary
     Box(
@@ -94,13 +95,13 @@ fun RingScreen(
 
             Spacer(Modifier.weight(1f))
 
-            if (alarm?.requireScanToStop != false) {
+            if (requireScan) {
                 ScanToStopButton(onClick = onScanToStop)
-            } else if (onDismissWithoutScan != null) {
+            } else {
                 Surface(
                     shape = RoundedCornerShape(32.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    onClick = onDismissWithoutScan,
+                    onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
@@ -161,10 +162,11 @@ private fun RingScanPreview() {
     QRAlarmTheme(dynamicColor = false) {
         RingScreen(
             alarm = sampleAlarm.copy(requireScanToStop = true),
+            requireScan = true,
             snoozeMinutes = 9,
             onScanToStop = {},
             onSnooze = {},
-            onDismissWithoutScan = null,
+            onDismiss = {},
         )
     }
 }
@@ -175,10 +177,11 @@ private fun RingDismissPreview() {
     QRAlarmTheme(dynamicColor = false) {
         RingScreen(
             alarm = sampleAlarm.copy(requireScanToStop = false, label = "Wake up"),
+            requireScan = false,
             snoozeMinutes = 9,
             onScanToStop = {},
             onSnooze = {},
-            onDismissWithoutScan = {},
+            onDismiss = {},
         )
     }
 }

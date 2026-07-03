@@ -1,11 +1,9 @@
 package com.bil.qralarm.ui.settings
 
 import android.media.RingtoneManager
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,10 +19,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -101,6 +101,37 @@ private fun SettingsContent(
             onDismiss = { showSoundPicker = false },
         )
     }
+
+    var codePendingDelete by remember { mutableStateOf<ScanCode?>(null) }
+    var showLastCodeNotice by remember { mutableStateOf(false) }
+    codePendingDelete?.let { code ->
+        AlertDialog(
+            onDismissRequest = { codePendingDelete = null },
+            title = { Text("Delete \"${code.name}\"?") },
+            text = { Text("Any alarm set to scan only this code will fall back to accepting any saved code.") },
+            confirmButton = {
+                TextButton(onClick = { onDeleteCode(code); codePendingDelete = null }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { codePendingDelete = null }) { Text("Cancel") }
+            },
+        )
+    }
+    if (showLastCodeNotice) {
+        AlertDialog(
+            onDismissRequest = { showLastCodeNotice = false },
+            title = { Text("Keep at least one code") },
+            text = { Text("You need at least one scan code. Add another before removing this one.") },
+            confirmButton = {
+                TextButton(onClick = { showLastCodeNotice = false; onAddCode() }) { Text("Add code") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLastCodeNotice = false }) { Text("Cancel") }
+            },
+        )
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -148,7 +179,10 @@ private fun SettingsContent(
                         CodeTile(
                             code = code,
                             index = rowIndex * 3 + colIndex,
-                            onDelete = { onDeleteCode(code) },
+                            onRequestDelete = {
+                                if (codes.size <= 1) showLastCodeNotice = true
+                                else codePendingDelete = code
+                            },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -220,12 +254,11 @@ private fun SectionLabel(text: String, topPadding: androidx.compose.ui.unit.Dp =
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CodeTile(
     code: ScanCode,
     index: Int,
-    onDelete: () -> Unit,
+    onRequestDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val (container, onContainer) = when (index % 3) {
@@ -233,33 +266,48 @@ private fun CodeTile(
         1 -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
         else -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
     }
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = container,
-        modifier = modifier.combinedClickable(onClick = {}, onLongClick = onDelete),
-    ) {
-        Column(
-            Modifier.padding(14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    Box(modifier) {
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = container,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Box(
-                Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(onContainer.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center,
+            Column(
+                Modifier.padding(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                MiniCodeGlyph(isQr = isQrFormat(code.format), color = onContainer)
+                Box(
+                    Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(onContainer.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MiniCodeGlyph(isQr = isQrFormat(code.format), color = onContainer)
+                }
+                Text(
+                    code.name,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = onContainer,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
             }
-            Text(
-                code.name,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = onContainer,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-            )
+        }
+        // Explicit delete affordance so deletion is discoverable and not an accidental gesture.
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(6.dp)
+                .size(22.dp)
+                .clip(RoundedCornerShape(50))
+                .background(onContainer.copy(alpha = 0.15f))
+                .clickable(onClick = onRequestDelete),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("✕", fontSize = 12.sp, color = onContainer)
         }
     }
 }

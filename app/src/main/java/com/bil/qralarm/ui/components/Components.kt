@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.drawWithContent
@@ -83,6 +84,7 @@ fun QrToggle(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     trackOn: Color = MaterialTheme.colorScheme.primary,
     thumbOn: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
@@ -94,10 +96,11 @@ fun QrToggle(
     Box(
         modifier = modifier
             .size(width = 50.dp, height = 30.dp)
+            .alpha(if (enabled) 1f else 0.4f)
             .clip(CircleShape)
             .background(trackColor)
             .then(if (!checked) Modifier.border(2.dp, outline, CircleShape) else Modifier)
-            .clickable { onCheckedChange(!checked) },
+            .clickable(enabled = enabled) { onCheckedChange(!checked) },
     ) {
         Box(
             Modifier

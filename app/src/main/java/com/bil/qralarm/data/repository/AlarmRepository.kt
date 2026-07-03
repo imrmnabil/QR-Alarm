@@ -44,6 +44,13 @@ class AlarmRepository @Inject constructor(
         dao.deleteById(alarm.id)
     }
 
+    /**
+     * Relaxes any alarm pinned to [codeId] back to "any saved code". Called when that code is
+     * deleted so alarms don't dangle. No rescheduling — [Alarm.requiredCodeId] only affects
+     * dismissal, not the OS trigger.
+     */
+    suspend fun clearRequiredCode(codeId: Long) = dao.clearRequiredCode(codeId)
+
     /** Re-arms every enabled alarm — used after device reboot. */
     suspend fun rescheduleAll() {
         dao.getEnabled().forEach { scheduler.schedule(it.toDomain()) }

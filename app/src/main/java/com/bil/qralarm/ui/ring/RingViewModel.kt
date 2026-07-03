@@ -33,6 +33,11 @@ class RingViewModel @Inject constructor(
 
     private val ringingId = MutableStateFlow(AlarmConstants.NO_ALARM_ID)
 
+    // Whether a scan is genuinely required to dismiss. Defaults to true so we never offer a plain
+    // "Dismiss" before we've confirmed there's no code to scan (fail safe toward requiring a scan).
+    private val _requireScan = MutableStateFlow(true)
+    val requireScan: StateFlow<Boolean> = _requireScan.asStateFlow()
+
     val savedCodes: StateFlow<List<ScanCode>> = scanCodeRepository.codes.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList(),
     )
@@ -52,7 +57,25 @@ class RingViewModel @Inject constructor(
         if (alarmId == id && _alarm.value != null) return
         alarmId = id
         ringingId.value = id
-        viewModelScope.launch { _alarm.value = alarmRepository.getById(id) }
+        viewModelScope.launch {
+            val loaded = alarmRepository.getById(id)
+            _alarm.value = loaded
+            _requireScan.value = loaded?.let { resolveRequireScan(it) } ?: false
+        }
+    }
+
+    /**
+     * Scan is only required if the alarm asks for it AND a code that satisfies its requirement
+     * still exists. If all (or the specific required) codes were deleted, requiring a scan would
+     * lock the user out, so we fall back to allowing a plain dismiss.
+     */
+    private suspend fun resolveRequireScan(alarm: Alarm): Boolean {
+        if (!alarm.requireScanToStop) return false
+        val codes = scanCodeRepository.getAll()
+        return when (val requiredId = alarm.requiredCodeId) {
+            null -> codes.isNotEmpty()
+            else -> codes.any { it.id == requiredId }
+        }
     }
 
     /** Checks a live scan against the alarm's dismissal requirement. */

@@ -288,7 +288,9 @@ private fun AlarmEditContent(
                 }
             }
 
-            // Require scan card (purple)
+            // Require scan card (purple). Scanning can only be required once at least one code
+            // is saved — otherwise no scan could ever match and the alarm couldn't be dismissed.
+            val canRequireScan = codes.isNotEmpty()
             Surface(
                 shape = RoundedCornerShape(26.dp),
                 color = MaterialTheme.colorScheme.primary,
@@ -320,14 +322,16 @@ private fun AlarmEditContent(
                             color = MaterialTheme.colorScheme.onPrimary,
                         )
                         Text(
-                            "Scan any saved code · ${codes.size} saved",
+                            if (canRequireScan) "Scan any saved code · ${codes.size} saved"
+                            else "Add a scan code first to enable",
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                         )
                     }
                     QrToggle(
-                        checked = alarm.requireScanToStop,
+                        checked = alarm.requireScanToStop && canRequireScan,
                         onCheckedChange = onSetRequireScan,
+                        enabled = canRequireScan,
                         trackOn = MaterialTheme.colorScheme.onPrimary,
                         thumbOn = MaterialTheme.colorScheme.primary,
                     )
