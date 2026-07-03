@@ -1,0 +1,19 @@
+QR Alarm is an alarm clock that won't stop ringing until you get up and scan a QR code or barcode.
+Stick the code somewhere across the room and you can't dismiss the alarm from bed, so you actually
+wake up.
+
+Features:
+
+* Scan to stop: dismiss an alarm only by scanning a saved QR code or barcode.
+* Save multiple scan codes; pin an alarm to one specific code or accept any saved code.
+* Multiple alarms, per-day repeat, labels and snooze.
+* In-app sound picker with a Default option that follows your global alarm tone, plus a custom
+  per-alarm tone, gradual volume, adjustable snooze length and per-alarm vibration.
+* Full-screen alarm that shows over the lock screen and turns the screen on.
+* Survives reboot: enabled alarms are rescheduled automatically.
+
+Privacy: QR Alarm has no internet permission. It cannot send your data anywhere. The camera is
+used only for on-device barcode decoding; nothing leaves your phone. No ads, no trackers, no
+accounts.
+
+Built with Jetpack Compose and Material 3.

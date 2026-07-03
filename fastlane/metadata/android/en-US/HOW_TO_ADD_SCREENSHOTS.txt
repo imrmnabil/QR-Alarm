@@ -1,0 +1,21 @@
+F-Droid screenshots
+===================
+
+Place 2-8 PNG screenshots here:
+
+  fastlane/metadata/android/en-US/images/phoneScreenshots/1.png
+  fastlane/metadata/android/en-US/images/phoneScreenshots/2.png
+  ...
+
+And an app icon (512x512 recommended) here:
+
+  fastlane/metadata/android/en-US/images/icon.png
+
+Capture screenshots from a connected device with adb (numbers control order):
+
+  adb exec-out screencap -p > 1.png    # alarm list
+  adb exec-out screencap -p > 2.png    # edit alarm
+  adb exec-out screencap -p > 3.png    # ringing screen
+  adb exec-out screencap -p > 4.png    # scan-to-stop / scanner
+
+Then move the PNGs into images/phoneScreenshots/ and delete this file.

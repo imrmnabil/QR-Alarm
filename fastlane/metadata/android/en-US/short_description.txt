@@ -1,0 +1,1 @@
+Alarm clock that only stops when you scan a QR code or barcode.

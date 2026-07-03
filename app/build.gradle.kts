@@ -76,8 +76,8 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
 
-    // ML Kit barcode scanning
-    implementation(libs.mlkit.barcode.scanning)
+    // ZXing barcode/QR decoding (FOSS, Apache-2.0)
+    implementation(libs.zxing.core)
 
     // Runtime permissions in Compose
     implementation(libs.accompanist.permissions)
